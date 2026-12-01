@@ -1,12 +1,7 @@
 {
-  "what": "A JP-8000/8080-style virtual analog on eight voices: the JT-8000 engine ported to the FM-1, with Super Saw, the JP filter, multi-effects, delay, a plate reverb, an arpeggiator and 64 programs, every knob on the JP-8080's own MIDI CCs.",
+  "what": "A M-vance / JT-80x0 variant for the M-VAVE FM-1. Fingered portamento glides between overlapping notes in MONO or UNISON, while detached notes start directly at pitch.",
   "kinds": [
     "synth"
   ],
-  "author": "Kris (bk40-home)",
-  "image": "docs/img/home.png",
-  "cheat": "https://bk40-home.github.io/M-vance/cheatsheet.html",
-  "play": "https://bk40-home.github.io/M-vance/sim/",
-  "editor": "https://bk40-home.github.io/M-vance/sim/bank/editor.html",
-  "color": "#FF8000"
+  "sounds": "licensed: M-vance factory programs by Kris (bk40-home), GPL-3.0-only"
 }
