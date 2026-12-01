@@ -1,0 +1,26 @@
+# Build for M-VAVE FM-1
+
+On x86-64 Linux or WSL, use Python 3 with Pillow and the JieLi pi32v2 toolchain.
+The release used JieLi Linux toolchains 20260730.1, from
+https://pkgman.jieliapp.com/s/linux-toolchain. See tools/get_toolchain.sh.
+
+From the extracted source directory, with JIELI_TOOLCHAIN pointing to the
+extracted toolchain directory that contains pi32v2/ and common/, run:
+
+    python3 -m pip install Pillow
+    AC79_SDK="$PWD/jieli-sdk" sh build.sh --release 3.2.1 --board fm1
+
+The output is build/jt80x0-3.2.1.fwsc. To run the host tests: sh tests/run_unit.sh.
+
+fm1-kit revision 4726257abe51c5e8444de277f5d2284a5813c623 is included under
+third_party/fm1-kit. The three unmodified packaging inputs from JieLi AC79 SDK
+tag AC79NN_SDK_V1.2.1_2023-12-13 (commit d179b4484759423312073f5fbb232501aa491047)
+are included under jieli-sdk with the Apache-2.0 license. Upstream SDK:
+https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK
+
+For project attribution and license details, see LICENSE and LICENSING.md.
+
+This modification was packaged on 2026-12-01. See FINGERED-PORTAMENTO.md
+for the engine changes. The upstream base is commit
+0763417d35223238ffe951b8b0d8c444666d5782. The built 3.2.1 firmware was
+subsequently tested on one physical FM-1.

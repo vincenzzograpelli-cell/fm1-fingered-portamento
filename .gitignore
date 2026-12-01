@@ -1,0 +1,19 @@
+build/
+__pycache__/
+.DS_Store
+
+# Local working backups, *.bak_* copies and the manual-delete staging area
+/_backup_*/
+/_to_delete/
+*.bak_*
+
+# Factory clips made from local MIDI files (tools/mid2clip.py): third-party transcriptions, never published
+/firmware/gen/mv_fclips_local.h
+/tools/clips/clips.txt
+/tools/clips/Midi/
+docs/flash/firmware/
+/docs/_handover
+
+# VIBE FM build: the engine copied from firmware/ by vibe/build.sh (firmware/ is the source)
+/vibe/jt80x0/engine/
+/vibe/test/events.h
