@@ -28,3 +28,7 @@ subsequently tested on one physical FM-1.
 The 2026-12-01 Hub test build uses FM-1_8473212. The engine is unchanged from the physically tested 3.2.1 build. Verified on one physical M-VAVE FM-1: installation from unmodified
 M-vance 3.2.0, correct fingered portamento, and rollback to M-vance 3.2.0.
 Installation from factory V15 remains unverified.
+
+Test setup: M-VAVE FM-1 with m-bootloader 2.4-395e6cc and flash chip
+0x856014. Bootloader and flash chip identified using M-Flasher 0.12.1.
+Installation and rollback were performed over USB MIDI with fm1_install.py.
