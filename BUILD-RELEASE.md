@@ -25,4 +25,6 @@ for the engine changes. The upstream base is commit
 0763417d35223238ffe951b8b0d8c444666d5782. The built 3.2.1 firmware was
 subsequently tested on one physical FM-1.
 
-The 2026-12-01 Hub test build uses FM-1_8473212. The engine is unchanged from the physically tested 3.2.1 build. On one physical FM-1, installation from M-vance 3.2.1, fingered portamento, and rollback to M-vance 3.2.1 were verified. Installation from stock V15 remains untested.
+The 2026-12-01 Hub test build uses FM-1_8473212. The engine is unchanged from the physically tested 3.2.1 build. Verified on one physical M-VAVE FM-1: installation from unmodified
+M-vance 3.2.0, correct fingered portamento, and rollback to M-vance 3.2.0.
+Installation from factory V15 remains unverified.
