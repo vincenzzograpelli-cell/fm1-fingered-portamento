@@ -3,5 +3,6 @@
   "kinds": [
     "synth"
   ],
-  "sounds": "licensed: M-vance factory programs by Kris (bk40-home), GPL-3.0-only"
+  "sounds": "licensed: M-vance factory programs by Kris (bk40-home), GPL-3.0-only",
+	"verify": "hub-0d726924"
 }
