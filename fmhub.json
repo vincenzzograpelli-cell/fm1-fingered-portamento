@@ -4,5 +4,6 @@
     "synth"
   ],
   "sounds": "licensed: M-vance factory programs by Kris (bk40-home), GPL-3.0-only",
-	"verify": "hub-0d726924"
+	"verify": "hub-0d726924",
+	"image": "docs/img/jp8k-fp-card.webp"
 }
