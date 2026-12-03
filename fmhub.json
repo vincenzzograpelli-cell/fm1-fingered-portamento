@@ -5,5 +5,8 @@
   ],
   "sounds": "licensed: M-vance factory programs by Kris (bk40-home), GPL-3.0-only",
 	"verify": "hub-0d726924",
-	"image": "docs/img/jp8k-fp-card.webp"
+	"image": "docs/img/jp8k-fp-card.webp",
+	"play": "https://vincenzzograpelli-cell.github.io/fm1-fingered-portamento/sim/",
+	"editor": "https://vincenzzograpelli-cell.github.io/fm1-fingered-portamento/sim/editor.html",
+	"cheat": "https://vincenzzograpelli-cell.github.io/fm1-fingered-portamento/cheatsheet.html"
 }
