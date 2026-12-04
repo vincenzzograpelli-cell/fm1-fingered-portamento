@@ -12,7 +12,7 @@
 //    (CLK OUT on), its keys' notes and the notes played here, so the muted sim's scope, keys and SEQ pages show it.
 //  (Every page at once lives on the sound editor: editor.html; the banks on the library: ../library.html.)
 import { Link, GAP_MS } from './bank/link.js?v=__BUILD__';   // ?v: build.sh's stamp
-import { soundCopy } from './bank/bank-model.js';
+import { soundCopy, temporarySoundMessages } from './bank/bank-model.js?v=__BUILD__';
 import { Mirror } from './mirror.js?v=__BUILD__';
 
 import { liveOutput } from './live-output.js?v=__BUILD__';
@@ -45,6 +45,7 @@ const PLAY_MODE_KNOBS = [
 ];
 let portamentoTest = false;
 let soundBeforePortamentoTest;
+let preparingPortamentoTest = false;
 const ENC_PRESETS = 6;                             // platform.c, the FM-1 layout
 const indOf = {}, knobAng = {};                    // enc id -> its indicator element and cumulative angle (cosmetic)
 
@@ -65,7 +66,13 @@ async function boot() {
   M.onMidiOut = (_st, _d1, _d2) => {};
   // the sim's SysEx (its link reports): later, off the app's stack (it is mid-pass when it sends)
   M.onSysEx = (bytes) => { const m = new Uint8Array(bytes); queueMicrotask(() => link.fromSim(m)); };
-  link = new Link({ simSend: sysexIn, onChange: () => setMode() });
+  link = new Link({ simSend: sysexIn, onChange: (reason, device) => {
+    if (preparingPortamentoTest && reason === 'adopt' && device === 'sim') {
+      preparingPortamentoTest = false;
+      setPortamentoTest(true);
+    }
+    setMode();
+  } });
   link.linkSim();                               // (the sim always reports to the page; the FM-1 only when linked)
   // the mirror reads the FM-1's tracks itself (this page has no Sequences panel): one message at a time, the sound's
   // pushes held meanwhile (the FM-1 holds one received message at a time)
@@ -85,8 +92,14 @@ async function boot() {
   requestAnimationFrame(draw);
   document.getElementById('start').onclick = startAudio;   // audio needs a user gesture
   document.getElementById('try-portamento').onclick = () => {
-    setPortamentoTest(!portamentoTest);
-    if (portamentoTest) startAudio();
+    if (portamentoTest) {
+      setPortamentoTest(false);
+    } else {
+      startAudio(); // Keep the audio resume in the original click.
+      preparingPortamentoTest = true;
+      link.linkSim(); // Read the current edit buffer before changing it.
+      setMode();
+    }
   };
   document.getElementById('link').onchange = (e) => setLink(e.target.checked);
   setMode();
@@ -141,8 +154,11 @@ function setPortamentoTest(active) {
     soundBeforePortamentoTest = soundCopy(link.cur);
     link.load(withFingeredPortamento(soundBeforePortamentoTest));
   } else {
-    link.load(soundBeforePortamentoTest);
+    // Send the saved bytes to both engines, even if the cached UI sound
+    // already matches them. The worklet can have rendered independent edits.
+    for (const message of temporarySoundMessages(soundBeforePortamentoTest)) sysexIn(message);
     soundBeforePortamentoTest = undefined;
+    link.linkSim();
   }
   const button = document.getElementById('try-portamento');
   button.textContent = active ? 'End portamento test' : 'Try Fingered Portamento';
@@ -177,7 +193,7 @@ function setMode() {
     : 'Linking to FM-1…';
   el.className = controller && link && link.linked ? 'mode on' : 'mode';
   const demo = document.getElementById('try-portamento');
-  demo.disabled = controller || !link?.sim.has;
+  demo.disabled = controller || preparingPortamentoTest || !link?.sim.has;
   if (portamentoTest) updatePlayModeKnobs();
   demo.title = controller ? 'Unlink FM-1 to try this patch in the simulator.' : '';
   document.getElementById('link').disabled = !midiOut;
@@ -199,6 +215,7 @@ function setLink(on) {
   if (on === controller) { setMode(); return; }
   for (let k = 0; k < 27; k++) noteSet(k, false);                  // no note left hanging: off where it plays now
   noteMask = 0; apiKeys(0);
+  if (on) preparingPortamentoTest = false;
   if (on && portamentoTest) setPortamentoTest(false);
   controller = on;
   output.muted = on;
@@ -227,6 +244,7 @@ function noteSet(k, on) {
 // ---- an encoder detent: to the sim (linked: its edits go on to the FM-1); linked, PRESETS changes the FM-1's
 // program (a Program Change: the FM-1 then reports its new sound, and the sim follows) ----
 function turn(id, dir) {
+  if (id === ENC_PRESETS) preparingPortamentoTest = false;
   if (id === ENC_PRESETS && portamentoTest) setPortamentoTest(false);
   const control = portamentoTest && PLAY_MODE_KNOBS[id - 2];
   if (control) {

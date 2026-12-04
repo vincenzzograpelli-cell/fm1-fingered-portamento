@@ -231,6 +231,15 @@ export function applyTemp(s, m) {
   } else return false;
   return true;
 }
+// Write both complete patches and the performance bytes to the temporary area.
+export function temporarySoundMessages(sound) {
+  return [
+    dt1([0x01, 0x00, 0x40, 0x00], sound.up),
+    dt1([0x01, 0x00, 0x42, 0x00], sound.lo),
+    dt1([0x01, 0x00, 0x70, 0x00], sound.pf),
+  ];
+}
+
 // the first region (upper, lower, performance bytes) where `want` differs from `have`: one DT1 to 01 00 from its
 // first changed byte to its last (the firmware's link_report does the same), else null
 export function diffMsg(have, want) {
