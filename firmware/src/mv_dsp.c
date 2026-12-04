@@ -52,7 +52,11 @@ uint32_t mv_core1_wait_ticks(void) { return 0u; }
 #include "mv_arp.c"
 #include "mv_seq.c"
 #include "mv_lim.c"
+#if defined(DINGHY_WEBSIM) && defined(MV_PORTAMENTO_DEMO_ORIGINAL)
+#include "../../sim/portamento/mv_voice_3_2_0.c"
+#else
 #include "mv_voice.c"
+#endif
 #ifdef MV_RATE_RT
 #include "mv_rate.c"                            /* the VIBE FM build: the rate's sets (mv_rate.h), after both rates' tables */
 #endif

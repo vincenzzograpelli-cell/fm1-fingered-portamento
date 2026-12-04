@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fingered Portamento Demo · JP-8*10^3_FP</title>
+  <style>
+    :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #14131d; color: #eeedf5 }
+    main { max-width: 40rem; margin: 4rem auto; padding: 0 1.25rem }
+    h1 { line-height: 1.1 }
+    p { line-height: 1.55 }
+    button, a { color: inherit }
+    button { font: inherit; background: #2c293d; border: 1px solid #6d6488; border-radius: .5rem; padding: .65rem .95rem; cursor: pointer; touch-action: none }
+    button[aria-pressed="true"], button:active { background: #595075 }
+    button:disabled { opacity: .55; cursor: default }
+    .controls { display: flex; flex-wrap: wrap; gap: .65rem; margin-block: 1rem }
+    #status { min-height: 1.6em; color: #cdc4e7 }
+    kbd { font: inherit; font-weight: bold }
+  </style>
+</head>
+<body>
+<main>
+  <a href="../">Simulator</a>
+  <h1>Fingered Portamento</h1>
+  <p>Compare the same M-vance <strong>Lead 01</strong> patch in both engines with Mono, Legato and Portamento on, and Porta Time at 35.</p>
+  <div class="controls" role="group" aria-label="Engine">
+    <button id="original" aria-pressed="false">Original M-vance 3.2.0</button>
+    <button id="fingered" aria-pressed="true">VZG Fingered</button>
+  </div>
+  <div class="controls">
+    <button id="start">Start audio</button>
+    <button id="phrase" disabled>Play example</button>
+    <button id="low" disabled aria-label="Play C4, keyboard Z">C · Z</button>
+    <button id="high" disabled aria-label="Play G4, keyboard B">G · B</button>
+  </div>
+  <p>Play <kbd>Z</kbd> and <kbd>B</kbd>. Release the first note before playing the second, then try holding the first as you play the second. In Fingered mode only the overlapping notes glide.</p>
+  <p id="status" role="status"></p>
+  <small>M-vance / JT-80x0 and Lead 01 by Kris (bk40-home). Fingered portamento by VZG.</small>
+</main>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

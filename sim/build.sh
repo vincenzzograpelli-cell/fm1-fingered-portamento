@@ -48,3 +48,5 @@ emcc -O2 -DDINGHY_WEBSIM -DMV_WEB_AUDIO_PULL -DAPP_VER='"sim"' \
     -sEXPORTED_FUNCTIONS=_malloc,_wsim_step,_wsim_render,_wsim_keys,_wsim_btn,_wsim_enc,_wsim_midi,_wsim_sysex_in,_wsim_goto \
     -o "$OUT/mvance-live.mjs"
 sed -i "s/__BUILD__/\$BUILD/g" "$OUT/live-audio.js" "$OUT/engine.js"
+
+sh sim/portamento/build.sh
