@@ -9,9 +9,9 @@ export function withFingeredPortamento(current) {
   return sound;
 }
 
-export function withPortamentoTime(current, time) {
+export function withPortamentoControl(current, parameter, value) {
   const sound = soundCopy(current);
-  sound.up[70] = time;
-  if (sound.pf[0] !== 0) sound.lo[70] = time; // DUAL or SPLIT
+  sound.up[parameter] = value;
+  if (sound.pf[0] !== 0) sound.lo[parameter] = value; // DUAL or SPLIT
   return sound;
 }

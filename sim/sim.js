@@ -15,7 +15,7 @@ import { Link, GAP_MS } from './bank/link.js?v=__BUILD__';   // ?v: build.sh's s
 import { Mirror } from './mirror.js?v=__BUILD__';
 
 import { liveOutput } from './live-output.js?v=__BUILD__';
-import { withFingeredPortamento, withPortamentoTime } from './portamento-patch.js?v=__BUILD__';
+import { withFingeredPortamento, withPortamentoControl } from './portamento-patch.js?v=__BUILD__';
 import { computerNotes } from './computer-keys.js?v=__BUILD__';
 
 const output = liveOutput('./', '?v=__BUILD__');
@@ -35,7 +35,13 @@ let mirror = null;                       // linked: what the FM-1 plays, mirrore
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let webOct = 0, progSel = 0, noteMask = 0;
 const held = new Int16Array(27).fill(-1);          // the MIDI note each key is sounding on the device (-1 = up)
-const ENC_PORTAMENTO = 5;
+// The same four encoder assignments as GLO → PLAY MODE (first page).
+const PLAY_MODE_KNOBS = [
+  { parameter: 71, label: 'Mono' },
+  { parameter: 72, label: 'Legato' },
+  { parameter: 69, label: 'Porta' },
+  { parameter: 70, label: 'Porta time', continuous: true },
+];
 let portamentoTest = false;
 const ENC_PRESETS = 6;                             // platform.c, the FM-1 layout
 const indOf = {}, knobAng = {};                    // enc id -> its indicator element and cumulative angle (cosmetic)
@@ -133,17 +139,24 @@ function setPortamentoTest(active) {
   portamentoTest = active;
   const button = document.getElementById('try-portamento');
   button.textContent = active ? 'End portamento test' : 'Try Fingered Portamento';
-  document.getElementById('portamento-label').textContent = active ? 'Porta time' : 'Knob 4';
   document.getElementById('portamento-status').textContent = active
-    ? 'Turn KNOB 4 to adjust glide time. Hold one key while pressing another to hear the glide.'
+    ? 'Turn the four knobs to adjust Play Mode. Hold one key while pressing another to hear the glide.'
     : '';
-  updatePortamentoTime();
+  updatePlayModeKnobs();
 }
 
-function updatePortamentoTime() {
-  const value = document.getElementById('portamento-value');
-  value.hidden = !portamentoTest;
-  if (portamentoTest) value.textContent = link.cur.up[70];
+function updatePlayModeKnobs() {
+  PLAY_MODE_KNOBS.forEach(({ parameter, label, continuous }, index) => {
+    const wrap = document.getElementById('play-mode-knob-' + (index + 1));
+    wrap.querySelector('.klabel').textContent = portamentoTest ? label : 'Knob ' + (index + 1);
+    const value = wrap.querySelector('output');
+    value.hidden = !portamentoTest;
+    if (portamentoTest) {
+      const current = link.cur.up[parameter];
+      value.textContent = continuous ? current : (current ? 'ON' : 'OFF');
+    }
+    wrap.classList.toggle('porta-time-active', portamentoTest && Boolean(continuous));
+  });
 }
 
 // ---- mode / the FM-1 ----
@@ -158,7 +171,7 @@ function setMode() {
   el.className = controller && link && link.linked ? 'mode on' : 'mode';
   const demo = document.getElementById('try-portamento');
   demo.disabled = controller || !link?.sim.has;
-  if (portamentoTest) updatePortamentoTime();
+  if (portamentoTest) updatePlayModeKnobs();
   demo.title = controller ? 'Unlink FM-1 to try this patch in the simulator.' : '';
   document.getElementById('link').disabled = !midiOut;
   document.getElementById('link').checked = controller;
@@ -208,9 +221,11 @@ function noteSet(k, on) {
 // program (a Program Change: the FM-1 then reports its new sound, and the sim follows) ----
 function turn(id, dir) {
   if (id === ENC_PRESETS && portamentoTest) setPortamentoTest(false);
-  if (portamentoTest && id === ENC_PORTAMENTO) {
-    const time = Math.max(0, Math.min(127, link.cur.up[70] + dir));
-    link.load(withPortamentoTime(link.cur, time));
+  const control = portamentoTest && PLAY_MODE_KNOBS[id - 2];
+  if (control) {
+    const { parameter, continuous } = control;
+    const value = continuous ? Math.max(0, Math.min(127, link.cur.up[parameter] + dir)) : Number(dir > 0);
+    link.load(withPortamentoControl(link.cur, parameter, value));
   } else if (controller && midiOut && id === ENC_PRESETS) {
     progSel = (progSel + dir + 64) % 64;
     midiOut.send([0xC0, progSel]); setMode();
@@ -265,7 +280,7 @@ function wireKnob(el) {
   const id = +el.dataset.enc;
   indOf[id] = el.querySelector('.ind');
   let dragging = false, acc = 0;
-  el.addEventListener('wheel', (e) => { turn(id, e.deltaY < 0 ? 1 : -1); e.preventDefault(); }, { passive: false });
+  el.addEventListener('wheel', (e) => { if (e.deltaY !== 0) turn(id, e.deltaY < 0 ? 1 : -1); e.preventDefault(); }, { passive: false });
   el.addEventListener('pointerdown', (e) => { dragging = true; acc = 0; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', (e) => {
     if (!dragging) return;

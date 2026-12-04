@@ -9,6 +9,11 @@
      simulator, the bank editor and the patch library. The theme is remembered for the site (theme.js) -->
 <link rel="stylesheet" href="theme.css?v=__BUILD__">
 <link rel="stylesheet" href="sim.css?v=__BUILD__">
+<style>
+  .porta-time-active .klabel,
+  .porta-time-active output { color: var(--theme); font-weight: 700; }
+  .porta-time-active .knob { border-color: var(--theme); box-shadow: 0 0 8px var(--theme); }
+</style>
 <script src="theme.js?v=__BUILD__"></script>
 <script src="count.js?v=__BUILD__"></script>
 <header class="kit-top">
@@ -49,10 +54,10 @@
     <!-- right cluster: four knobs + the button grid -->
     <div class="right">
       <div class="krow">
-        <div class="kwrap"><div class="klabel">Knob 1</div><div class="knob" data-enc="2"><i class="ind"></i></div></div>
-        <div class="kwrap"><div class="klabel">Knob 2</div><div class="knob" data-enc="3"><i class="ind"></i></div></div>
-        <div class="kwrap"><div class="klabel">Knob 3</div><div class="knob" data-enc="4"><i class="ind"></i></div></div>
-        <div class="kwrap"><div class="klabel" id="portamento-label">Knob 4</div><div class="knob" data-enc="5"><i class="ind"></i></div><output id="portamento-value" hidden></output></div>
+        <div class="kwrap" id="play-mode-knob-1"><div class="klabel">Knob 1</div><div class="knob" data-enc="2"><i class="ind"></i></div><output hidden></output></div>
+        <div class="kwrap" id="play-mode-knob-2"><div class="klabel">Knob 2</div><div class="knob" data-enc="3"><i class="ind"></i></div><output hidden></output></div>
+        <div class="kwrap" id="play-mode-knob-3"><div class="klabel">Knob 3</div><div class="knob" data-enc="4"><i class="ind"></i></div><output hidden></output></div>
+        <div class="kwrap" id="play-mode-knob-4"><div class="klabel">Knob 4</div><div class="knob" data-enc="5"><i class="ind"></i></div><output hidden></output></div>
       </div>
       <div class="btngrid">
         <button data-btn="2">FX</button>
