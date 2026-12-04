@@ -24,6 +24,7 @@ import { parseBankFile, nameOf, soundOf, soundCopy, soundEqual, itemFromSound, p
 import { FM1 } from './bank/fm1-midi.js?v=__BUILD__';
 import { Link, GAP_MS } from './bank/link.js?v=__BUILD__';
 import { mountPages } from './pages.js?v=__BUILD__';
+import { computerNotes } from './computer-keys.js?v=__BUILD__';
 import { startEngine } from './engine.js?v=__BUILD__';
 import { mountSeq } from './seq-panel.js?v=__BUILD__';
 import { Mirror } from './mirror.js?v=__BUILD__';
@@ -221,7 +222,7 @@ function keep() {
 }
 
 // ---- the computer keys (Z S X ... as the simulator page): the sim, or, linked, the FM-1 over MIDI ----
-const ROW = 'zsxdcvgbhnjm,l.;/', KEY0_MIDI = 53;   // key 0 = F3 (mvance.c KEY0)
+const KEY0_MIDI = 53;   // key 0 = F3 (mvance.c KEY0)
 let noteMask = 0;
 function noteKey(i, on) {
   if (link && link.linked && fm1.out) {    // (the sim too, muted: its keys light)
@@ -233,9 +234,7 @@ function noteKey(i, on) {
   noteMask = on ? noteMask | (1 << i) : noteMask & ~(1 << i);
   engine.keys(noteMask);
 }
-const typing = (e) => e.target && e.target.closest && e.target.closest('input[type=text],textarea,select');
-addEventListener('keydown', (e) => { const i = ROW.indexOf(e.key); if (i >= 0 && !e.repeat && !typing(e)) noteKey(i, true); });
-addEventListener('keyup', (e) => { const i = ROW.indexOf(e.key); if (i >= 0 && !typing(e)) noteKey(i, false); });
+computerNotes(noteKey);
 
 // ?load=/path.syx (same site only: a leading /, so a link cannot make the page fetch from elsewhere)
 async function loadUrl() {
@@ -285,7 +284,9 @@ async function start() {
   mountPages(engine.M, $('pages'), { sizeInput: $('tileSize'),
     // FM-1-wide settings, not the sound's: greyed while linked (they would change the sim only)
     pageEditable: (title, btn) => !(link.fm1 && (['REVERB', 'GLOBAL', 'MIDI'].includes(title) || ['ARP', 'SEQ'].includes(btn))) });
-  $('audio').addEventListener('click', () => engine.startAudio().then(() => { $('audio').textContent = '▶ Audio on'; }));
+  $('audio').addEventListener('click', () => engine.startAudio().then(() => { $('audio').textContent = '▶ Audio on'; }).catch((error) => {
+    $('audio').textContent = 'Retry audio'; $('audio').title = error.message; console.error(error);
+  }));
   if (chan) chan.postMessage({ type: 'hello' });   // (an Edit sent while this page was opening comes again)
   soundUi();
 }

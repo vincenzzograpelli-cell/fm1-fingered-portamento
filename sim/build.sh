@@ -37,3 +37,14 @@ emcc -O2 -DDINGHY_WEBSIM -DAPP_VER='"sim"' \
 _wsim_sysex_in,_wsim_npages,_wsim_page_tile,_wsim_page_title,_wsim_page_btn,_wsim_page_sub,_wsim_live_page,_wsim_page_key,_wsim_tile,_wsim_goto \
     -o "$OUT/mvance.js"
 echo "built -> $OUT/ (mvance.js, mvance.wasm, index.html, sim.js, pages.js, audio-worklet.js)"
+
+# The sounding instance renders on the audio thread, with a synchronous app pass.
+cp sim/live-audio.js sim/live-output.js sim/computer-keys.js "$OUT"/
+emcc -O2 -DDINGHY_WEBSIM -DMV_WEB_AUDIO_PULL -DAPP_VER='"sim"' \
+    -Ifirmware/hal -Ifirmware/src -Ifirmware/gen \
+    firmware/src/mvance.c firmware/src/mv_dsp.c \
+    -sEXIT_RUNTIME=0 -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker \
+    -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPF32 \
+    -sEXPORTED_FUNCTIONS=_malloc,_wsim_step,_wsim_render,_wsim_keys,_wsim_btn,_wsim_enc,_wsim_midi,_wsim_sysex_in,_wsim_goto \
+    -o "$OUT/mvance-live.mjs"
+sed -i "s/__BUILD__/\$BUILD/g" "$OUT/live-audio.js" "$OUT/engine.js"

@@ -1,27 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kris (bk40-home)
 //
-// M-vance simulator engine for a page (Kris 13 Nov 2026, Part B): the WebAssembly app (mvance.js / .wasm, built by
-// sim/build.sh) loaded, run in real time, its screen drawn, its SysEx in and out. The bank editor uses it
-// (sim/bank/editor.js); the simulator page keeps its own copy of the same loop (sim.js) for now.
-//
-//   clock    the app's clock runs with the audio it renders (mv_websim.c), so pump() pulls real time's worth of
-//            frames every PUMP_MS whether or not they are heard: muted (the FM-1 linked) or before Start audio, the
-//            frames are dropped, and the sim's screen, timers and link still run at the right speed
-//   sysex    sysexIn(msg): a whole F0..F7 message into the app (wsim_sysex_in). What the app sends comes to
-//            onSysEx(msg) a moment later (queueMicrotask): never while the app is mid-pass, so a handler may call
-//            back into the sim
-//
-//   const eng = await startEngine({ base: '../', stamp: '?v=...', screen: canvas });
-//   eng.onSysEx = (m) => ...; eng.sysexIn(m); eng.keys(mask); eng.startAudio(); eng.muted = true;
+// The local WASM instance drives the editor tiles and SysEx UI.
+import { liveOutput } from './live-output.js?v=$BUILD';
 
-const PULL_FRAMES = 2048;                 // the pull buffer (frames): at most this much a pump
+const PULL_FRAMES = 1024;                 // the pull buffer (frames): at most this much a pump
 const PUMP_MS = 8;                        // how often the app is fed real time
 const FS = 44100;                         // the engine's fixed rate (mv_websim.c FS)
 
-export async function startEngine({ base = './', stamp = '', screen = null, worklet = 'audio-worklet.js' } = {}) {
+export async function startEngine({ base = './', stamp = '', screen = null } = {}) {
   if (typeof MVance !== 'function') throw new Error('the simulator (mvance.js) is not built: run sh sim/build.sh');
   const M = await MVance({ locateFile: (p) => base + p + stamp });
+  const output = liveOutput(base, stamp);
   const api = {
     pull: M.cwrap('wsim_pull', 'number', ['number', 'number']),
     keys: M.cwrap('wsim_keys', null, ['number']),
@@ -33,29 +23,36 @@ export async function startEngine({ base = './', stamp = '', screen = null, work
   const fbPtr = M.ccall('wsim_fb', 'number', [], []);
   const pullBuf = M._malloc(PULL_FRAMES * 2 * 4);   // float32 stereo
   const sxBuf = M._malloc(1024);                     // a SysEx in (the longest: a whole patch, 260 B)
-  let ctx = null, node = null, owed = 0, lastT = 0;
+  let owed = 0, lastT = 0;
+  // Page tiles call cwrap directly for navigation and knobs.
+  const cwrap = M.cwrap.bind(M);
+  M.cwrap = (name, ...signature) => {
+    const call = cwrap(name, ...signature);
+    if (name !== 'wsim_goto' && name !== 'wsim_enc') return call;
+    return (...args) => {
+      const result = call(...args);
+      if (name !== 'wsim_goto' || result >= 0) output.send(name.slice(5), ...args);
+      return result;
+    };
+  };
 
   const eng = {
-    M, muted: false,
+    M,
+    set muted(value) { output.muted = value; },
+    get muted() { return output.muted; },
     onSysEx: () => {},
     sysexIn(m) {
       if (m.length > 1024) return;
       M.HEAPU8.set(m, sxBuf);
       api.sysex(sxBuf, m.length);
+      output.send('sysex_in', new Uint8Array(m));
     },
-    keys: (mask) => api.keys(mask),
-    btn: (id, down) => api.btn(id, down),
-    enc: (id, d) => api.enc(id, d),
-    midi: (st, d1, d2) => api.midi(st, d1, d2),
-    startAudio() {                         // (needs a user gesture)
-      if (ctx) { ctx.resume(); return Promise.resolve(); }
-      ctx = new AudioContext({ sampleRate: FS, latencyHint: 'interactive' });
-      return ctx.audioWorklet.addModule(base + worklet + stamp).then(() => {
-        node = new AudioWorkletNode(ctx, 'mvance', { outputChannelCount: [2] });
-        node.connect(ctx.destination);
-      });
-    },
-    get audioOn() { return !!node; },
+    keys(mask) { api.keys(mask); output.send('keys', mask); },
+    btn(id, down) { api.btn(id, down); output.send('btn', id, down); },
+    enc(id, d) { api.enc(id, d); output.send('enc', id, d); },
+    midi(st, d1, d2) { api.midi(st, d1, d2); output.send('midi', st, d1, d2); },
+    startAudio: () => output.start(),
+    get audioOn() { return output.active; },
   };
 
   // the app's messages out: later, off the app's stack (it is mid-pass when it sends)
@@ -71,8 +68,6 @@ export async function startEngine({ base = './', stamp = '', screen = null, work
     if (want <= 0) return;
     const n = api.pull(pullBuf, want);
     owed -= n;
-    if (n > 0 && node && !eng.muted)
-      node.port.postMessage(new Float32Array(M.HEAPF32.subarray(pullBuf >> 2, (pullBuf >> 2) + n * 2)));
   }, PUMP_MS);
 
   if (screen) {                           // the screen, as sim.js draws it (RGB565 -> RGBA)

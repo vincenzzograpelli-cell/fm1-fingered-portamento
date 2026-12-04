@@ -11,13 +11,17 @@
 //    Linked, the sim also mirrors what the FM-1 plays (Kris 22 Nov: mirror.js): its tracks, its clock and START / STOP
 //    (CLK OUT on), its keys' notes and the notes played here, so the muted sim's scope, keys and SEQ pages show it.
 //  (Every page at once lives on the sound editor: editor.html; the banks on the library: ../library.html.)
-import { Link, GAP_MS } from './bank/link.js?v=20261203000238';   // ?v: build.sh's stamp
-import { Mirror } from './mirror.js?v=20261203000238';
+import { Link, GAP_MS } from './bank/link.js?v=20261204070557';   // ?v: build.sh's stamp
+import { Mirror } from './mirror.js?v=20261204070557';
 
-let M, pull, ctx, node, fbPtr, pullBuf;
+import { liveOutput } from './live-output.js?v=20261204070557';
+import { computerNotes } from './computer-keys.js?v=20261204070557';
+
+const output = liveOutput('./', '?v=20261204070557');
+let M, pull, fbPtr, pullBuf;
 let apiKeys, apiBtn, apiEnc, apiMidi, apiSysex, sxBuf;   // the cwrapped engine entry points (mv_websim.h)
 let owed = 0, lastT = 0;                 // audio pacing: frames owed since the last pump tick, and its timestamp
-const PULL_FRAMES = 2048;                // the scratch buffer size (a cap on frames moved per pump tick)
+const PULL_FRAMES = 1024;                // the scratch buffer size (a cap on frames moved per pump tick)
 const KEY0_MIDI = 53;                    // key 0 = F3 (mvance.c KEY0); 27 keys up to G5
 const BLACK = [1, 3, 6, 8, 10];          // black-key pitch classes
 
@@ -36,12 +40,12 @@ const indOf = {}, knobAng = {};                    // enc id -> its indicator el
 async function boot() {
   // the Emscripten factory (build.sh: MODULARIZE, EXPORT_NAME=MVance); the .wasm fetched with the build stamp too,
   // so it always matches mvance.js
-  M = await MVance({ locateFile: (path) => path + '?v=20261203000238' });
+  M = await MVance({ locateFile: (path) => path + '?v=20261204070557' });
   pull    = M.cwrap('wsim_pull', 'number', ['number', 'number']);
-  apiKeys = M.cwrap('wsim_keys', null, ['number']);
-  apiBtn  = M.cwrap('wsim_btn',  null, ['number', 'number']);
-  apiEnc  = M.cwrap('wsim_enc',  null, ['number', 'number']);
-  apiMidi = M.cwrap('wsim_midi', null, ['number', 'number', 'number']);
+  { const call = M.cwrap('wsim_keys', null, ['number']); apiKeys = (...args) => { call(...args); output.send('keys', ...args); }; }
+  { const call = M.cwrap('wsim_btn',  null, ['number', 'number']); apiBtn = (...args) => { call(...args); output.send('btn', ...args); }; }
+  { const call = M.cwrap('wsim_enc',  null, ['number', 'number']); apiEnc = (...args) => { call(...args); output.send('enc', ...args); }; }
+  { const call = M.cwrap('wsim_midi', null, ['number', 'number', 'number']); apiMidi = (...args) => { call(...args); output.send('midi', ...args); }; }
   apiSysex = M.cwrap('wsim_sysex_in', null, ['number', 'number']);
   sxBuf   = M._malloc(1024);                    // a SysEx into the sim (the longest: a whole patch, 260 B)
   fbPtr   = M.ccall('wsim_fb', 'number', [], []);
@@ -77,17 +81,13 @@ function sysexIn(m) {                            // a whole F0..F7 message into 
   if (m.length > 1024) return;
   M.HEAPU8.set(m, sxBuf);
   apiSysex(sxBuf, m.length);
+  output.send('sysex_in', new Uint8Array(m));
 }
 
 function startAudio() {
-  if (ctx) { ctx.resume(); return; }
-  // match the engine's fixed 44.1 kHz (the context would otherwise default to 48 kHz -> wrong pitch + drift)
-  ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
-  ctx.audioWorklet.addModule('audio-worklet.js').then(() => {
-    node = new AudioWorkletNode(ctx, 'mvance', { outputChannelCount: [2] });
-    node.connect(ctx.destination);
-    document.getElementById('start').textContent = '▶ Audio on';
-  });
+  const button = document.getElementById('start');
+  output.start().then(() => { button.textContent = '▶ Audio on'; })
+    .catch((error) => { button.textContent = 'Retry audio'; button.title = error.message; console.error(error); });
 }
 
 // Pull only as much audio as real time has advanced (never back up). Always: the sim's clock runs with the frames it
@@ -102,8 +102,6 @@ function pump() {
   if (want <= 0) return;
   const n = pull(pullBuf, want);
   owed -= n;
-  if (n > 0 && node && !controller)
-    node.port.postMessage(new Float32Array(M.HEAPF32.subarray(pullBuf >> 2, (pullBuf >> 2) + n * 2)));
 }
 
 function draw() {
@@ -151,6 +149,7 @@ function setLink(on) {
   for (let k = 0; k < 27; k++) noteSet(k, false);                  // no note left hanging: off where it plays now
   noteMask = 0; apiKeys(0);
   controller = on;
+  output.muted = on;
   if (on) { link.linkFm1((m) => midiOut.send(m)); mirror.start(); }
   else { link.unlinkFm1(); mirror.stop(); held.fill(-1); }
   setMode();
@@ -245,9 +244,7 @@ function wireKnob(el) {
 
 function wireInput() {
   // computer keyboard notes
-  const ROW = 'zsxdcvgbhnjm,l.;/';
-  addEventListener('keydown', (e) => { const i = ROW.indexOf(e.key); if (i >= 0 && !e.repeat) noteSet(i, true); });
-  addEventListener('keyup',   (e) => { const i = ROW.indexOf(e.key); if (i >= 0) noteSet(i, false); });
+  computerNotes(noteSet);
 
   // knob + octave shortcuts
   addEventListener('keydown', (e) => {

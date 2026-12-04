@@ -2,7 +2,7 @@
 // M-vance simulator — AudioWorklet: plays interleaved stereo frames posted from the main thread.
 // A safety cap drops the oldest audio if the queue ever runs ahead, so latency can't grow without bound
 // (the real-time pump in sim.js keeps us well under the cap in normal use).
-const MAX_FRAMES = 8192;   // ~0.19 s of backlog allowed before the oldest is dropped
+const MAX_FRAMES = 1024;   // ~23 ms of queued stereo frames at 44.1 kHz
 class MvanceProcessor extends AudioWorkletProcessor {
   constructor() {
     super();

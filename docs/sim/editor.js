@@ -20,13 +20,14 @@
 //               muted sim's screen (scope, keys, SEQ pages) shows it
 // Nothing is sent to the FM-1 unless Connect, then Link or Write. ?load=/path.syx (same site): that file's first
 // program becomes the sound (the sound-match tool's "Open in editor").
-import { parseBankFile, nameOf, soundOf, soundCopy, soundEqual, itemFromSound, perfMsgs } from './bank/bank-model.js?v=20261203000238';
-import { FM1 } from './bank/fm1-midi.js?v=20261203000238';
-import { Link, GAP_MS } from './bank/link.js?v=20261203000238';
-import { mountPages } from './pages.js?v=20261203000238';
-import { startEngine } from './engine.js?v=20261203000238';
-import { mountSeq } from './seq-panel.js?v=20261203000238';
-import { Mirror } from './mirror.js?v=20261203000238';
+import { parseBankFile, nameOf, soundOf, soundCopy, soundEqual, itemFromSound, perfMsgs } from './bank/bank-model.js?v=20261204070557';
+import { FM1 } from './bank/fm1-midi.js?v=20261204070557';
+import { Link, GAP_MS } from './bank/link.js?v=20261204070557';
+import { mountPages } from './pages.js?v=20261204070557';
+import { computerNotes } from './computer-keys.js?v=20261204070557';
+import { startEngine } from './engine.js?v=20261204070557';
+import { mountSeq } from './seq-panel.js?v=20261204070557';
+import { Mirror } from './mirror.js?v=20261204070557';
 
 const NPROG = 64;                          // program slots on the FM-1
 const KEEP_WAIT_MS = 1500;                 // Keep: the library answers within this, or it is not open
@@ -221,7 +222,7 @@ function keep() {
 }
 
 // ---- the computer keys (Z S X ... as the simulator page): the sim, or, linked, the FM-1 over MIDI ----
-const ROW = 'zsxdcvgbhnjm,l.;/', KEY0_MIDI = 53;   // key 0 = F3 (mvance.c KEY0)
+const KEY0_MIDI = 53;   // key 0 = F3 (mvance.c KEY0)
 let noteMask = 0;
 function noteKey(i, on) {
   if (link && link.linked && fm1.out) {    // (the sim too, muted: its keys light)
@@ -233,9 +234,7 @@ function noteKey(i, on) {
   noteMask = on ? noteMask | (1 << i) : noteMask & ~(1 << i);
   engine.keys(noteMask);
 }
-const typing = (e) => e.target && e.target.closest && e.target.closest('input[type=text],textarea,select');
-addEventListener('keydown', (e) => { const i = ROW.indexOf(e.key); if (i >= 0 && !e.repeat && !typing(e)) noteKey(i, true); });
-addEventListener('keyup', (e) => { const i = ROW.indexOf(e.key); if (i >= 0 && !typing(e)) noteKey(i, false); });
+computerNotes(noteKey);
 
 // ?load=/path.syx (same site only: a leading /, so a link cannot make the page fetch from elsewhere)
 async function loadUrl() {
@@ -253,7 +252,7 @@ async function loadUrl() {
 }
 
 async function start() {
-  try { engine = await startEngine({ base: './', stamp: '?v=20261203000238', screen: $('screen') }); }
+  try { engine = await startEngine({ base: './', stamp: '?v=20261204070557', screen: $('screen') }); }
   catch (e) {                              // no simulator built: nothing to edit
     $('sound').hidden = true; document.querySelector('details.pages').hidden = true; $('nosim').style.display = 'block';
     console.warn('editor: no simulator:', e.message);
@@ -285,7 +284,9 @@ async function start() {
   mountPages(engine.M, $('pages'), { sizeInput: $('tileSize'),
     // FM-1-wide settings, not the sound's: greyed while linked (they would change the sim only)
     pageEditable: (title, btn) => !(link.fm1 && (['REVERB', 'GLOBAL', 'MIDI'].includes(title) || ['ARP', 'SEQ'].includes(btn))) });
-  $('audio').addEventListener('click', () => engine.startAudio().then(() => { $('audio').textContent = '▶ Audio on'; }));
+  $('audio').addEventListener('click', () => engine.startAudio().then(() => { $('audio').textContent = '▶ Audio on'; }).catch((error) => {
+    $('audio').textContent = 'Retry audio'; $('audio').title = error.message; console.error(error);
+  }));
   if (chan) chan.postMessage({ type: 'hello' });   // (an Edit sent while this page was opening comes again)
   soundUi();
 }

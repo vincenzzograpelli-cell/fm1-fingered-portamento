@@ -123,10 +123,31 @@ static void midi_rt_flush(void) { }             /* (sent at once: nothing waits)
 EM_JS(void, wsim_sysex_out, (const uint8_t *p, int n), { if (Module.onSysEx) Module.onSysEx(HEAPU8.slice(p, p + n)); });
 static int sysex_send(const uint8_t *p, uint32_t n) { wsim_sysex_out(p, (int)n); return 0; }
 
+#ifdef MV_WEB_AUDIO_PULL
+static void app_audio(int32_t *out, uint32_t n);
+static void app_main(void);
+static void platform_poll(void) {}
+static uint32_t audio_ms_fraction;
+
+EMSCRIPTEN_KEEPALIVE void wsim_step(void) { app_main(); }
+
+EMSCRIPTEN_KEEPALIVE int wsim_render(float *dst, int frames)
+{
+    int32_t block[2u * HALF_FRAMES] = {0};
+    if (frames < 1 || frames > HALF_FRAMES) return 0;
+    app_main();
+    app_audio(block, (uint32_t)frames);
+    for (int i = 0; i < frames * 2; i++)
+        dst[i] = (float)block[i] * (1.0f / 32768.0f);
+    audio_ms_fraction += (uint32_t)frames * 1000u;
+    fm1_ms += audio_ms_fraction / FS;
+    audio_ms_fraction %= FS;
+    sim_ticks_us = fm1_ms * 1000u + audio_ms_fraction * 1000u / FS;
+    return frames;
+}
+#else
 /* ---- the audio ring: platform_poll fills it (Q15 -> float), the AudioWorklet drains it via wsim_pull ---- */
-#define RING_FRAMES 2048u                               /* a power of two; ~46 ms. The app can't render further ahead
-                                                           than the ring is deep, so this also bounds play latency.
-                                                           Smaller = snappier but more risk of a crackle on underrun. */
+#define RING_FRAMES 1024u /* Power of two. Keep the render-ahead budget below 24 ms at 44.1 kHz. */
 static float ring[RING_FRAMES * 2u];
 static volatile uint32_t ring_w, ring_r;                 /* frame indices */
 static uint32_t ring_used(void) { return (ring_w - ring_r) & (RING_FRAMES - 1u); }
@@ -178,6 +199,7 @@ EMSCRIPTEN_KEEPALIVE int wsim_pull(float *dst, int max_frames)
     }
     return i;
 }
+#endif
 EMSCRIPTEN_KEEPALIVE uint16_t *wsim_fb(void) { return fb; }
 EMSCRIPTEN_KEEPALIVE void wsim_keys(uint32_t mask) { fm1_in.notes = mask & 0x07FFFFFFu; }   /* 27 keys */
 EMSCRIPTEN_KEEPALIVE void wsim_btn(int id, int down)

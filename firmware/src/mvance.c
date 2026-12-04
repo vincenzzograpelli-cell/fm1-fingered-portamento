@@ -648,6 +648,8 @@ static uint32_t faders_poll(uint32_t pressed, uint32_t out_ch)
 #ifdef DINGHY_DOCK
 #define MV_KEEP static
 static int dock_full;                           /* the host's picker closed over us (draw(full)): everything again */
+#elif defined(MV_WEB_AUDIO_PULL)
+#define MV_KEEP static
 #else
 #define MV_KEEP
 #endif
@@ -678,7 +680,7 @@ static void app_main(void)
     smk_pw_t wheel = {0};
     smk_pad_events = 1;                         /* the pads as events (smk_pad_take): they play here, lit while they sound */
 #endif
-#ifdef DINGHY_DOCK
+#if defined(DINGHY_DOCK) || defined(MV_WEB_AUDIO_PULL)
     static int started;                         /* the start-up below: the first call only */
     if (started) goto pass;
     started = 1;
@@ -776,8 +778,9 @@ static void app_main(void)
     home_header();
 #endif
 
-#ifdef DINGHY_DOCK
+#if defined(DINGHY_DOCK) || defined(MV_WEB_AUDIO_PULL)
 pass:
+#ifdef DINGHY_DOCK
     if (dock_full) {                            /* back from the host's picker: the screen as on a page change */
         dock_full = 0;
 #if MV_UI_KIT
@@ -789,7 +792,8 @@ pass:
         else ui.redraw = 1;
 #endif
     }
-    do {                                        /* one pass (draw()) */
+#endif
+    do {                                        /* one pass (draw or browser audio) */
 #else
     for (;;) {
 #endif
@@ -1212,7 +1216,7 @@ pass:
             settings_save(&set, sizeof set);
             dirty = 0;
         }
-#ifdef DINGHY_DOCK
+#if defined(DINGHY_DOCK) || defined(MV_WEB_AUDIO_PULL)
     } while (0);
 #else
     }
