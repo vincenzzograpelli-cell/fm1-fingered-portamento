@@ -91,16 +91,7 @@ async function boot() {
   wireInput();
   requestAnimationFrame(draw);
   document.getElementById('start').onclick = startAudio;   // audio needs a user gesture
-  document.getElementById('try-portamento').onclick = () => {
-    if (portamentoTest) {
-      setPortamentoTest(false);
-    } else {
-      startAudio(); // Keep the audio resume in the original click.
-      preparingPortamentoTest = true;
-      link.linkSim(); // Read the current edit buffer before changing it.
-      setMode();
-    }
-  };
+  document.getElementById('try-portamento').onclick = togglePortamentoTest;
   document.getElementById('link').onchange = (e) => setLink(e.target.checked);
   setMode();
 }
@@ -112,10 +103,34 @@ function sysexIn(m) {                            // a whole F0..F7 message into 
   output.send('sysex_in', new Uint8Array(m));
 }
 
-function startAudio() {
+async function togglePortamentoTest() {
+  if (portamentoTest) {
+    setPortamentoTest(false);
+    return;
+  }
+  preparingPortamentoTest = true;
+  setMode();
+  // Resume from the click, then read the current edit buffer once audio is ready.
+  const ready = await startAudio();
+  if (!preparingPortamentoTest) return;
+  if (ready) link.linkSim();
+  else preparingPortamentoTest = false;
+  setMode();
+}
+
+async function startAudio() {
   const button = document.getElementById('start');
-  output.start().then(() => { button.textContent = '▶ Audio on'; })
-    .catch((error) => { button.textContent = 'Retry audio'; button.title = error.message; console.error(error); });
+  try {
+    await output.start();
+    button.textContent = '▶ Audio on';
+    button.title = '';
+    return true;
+  } catch (error) {
+    button.textContent = 'Retry audio';
+    button.title = error.message;
+    console.error(error);
+    return false;
+  }
 }
 
 // Pull only as much audio as real time has advanced (never back up). Always: the sim's clock runs with the frames it
@@ -152,7 +167,11 @@ function setPortamentoTest(active) {
   portamentoTest = active;
   if (active) {
     soundBeforePortamentoTest = soundCopy(link.cur);
-    link.load(withFingeredPortamento(soundBeforePortamentoTest));
+    const testSound = withFingeredPortamento(soundBeforePortamentoTest);
+    link.load(testSound);
+    // The independently started worklet needs the complete current sound,
+    // including bytes that the simulator's edit buffer did not change.
+    for (const message of temporarySoundMessages(testSound)) output.send('sysex_in', message);
   } else {
     // Send the saved bytes to both engines, even if the cached UI sound
     // already matches them. The worklet can have rendered independent edits.
