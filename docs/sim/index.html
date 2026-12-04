@@ -24,11 +24,13 @@
 
 <div class="topbar">
   <button id="start" class="primary">&#9654; Start audio</button>
-  <a class="btn" href="./portamento/" target="_blank" rel="noopener">Try Fingered Portamento</a>
+  <button id="try-portamento" disabled>Try Fingered Portamento</button>
   <label class="link off" id="linkBox" title="keep the FM-1's sound and the sim's the same, both ways (an FM-1 on USB)">
     <input type="checkbox" id="link" disabled> Link FM-1</label>
   <span id="mode" class="mode">Emulator</span>
 </div>
+
+<div id="portamento-status" class="help" role="status"></div>
 
 <div class="synth">
   <div class="top">
@@ -82,4 +84,4 @@
      script with a new page (Kris 13 Nov: tiles missing until a hard reload). Unstamped (served from sim/) it is a
      constant: harmless -->
 <script src="mvance.js?v=20261204071614"></script>
-<script type="module" src="sim.js?v=20261204071614"></script>
+<script type="module" src="sim.js?v=20261204071614-fp"></script>

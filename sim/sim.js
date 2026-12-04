@@ -15,6 +15,7 @@ import { Link, GAP_MS } from './bank/link.js?v=__BUILD__';   // ?v: build.sh's s
 import { Mirror } from './mirror.js?v=__BUILD__';
 
 import { liveOutput } from './live-output.js?v=__BUILD__';
+import { fingeredLead } from './portamento-patch.js?v=__BUILD__';
 import { computerNotes } from './computer-keys.js?v=__BUILD__';
 
 const output = liveOutput('./', '?v=__BUILD__');
@@ -73,6 +74,12 @@ async function boot() {
   wireInput();
   requestAnimationFrame(draw);
   document.getElementById('start').onclick = startAudio;   // audio needs a user gesture
+  document.getElementById('try-portamento').onclick = () => {
+    link.load(fingeredLead());
+    startAudio();
+    document.getElementById('portamento-status').textContent =
+      'Lead 01 FP loaded. Hold one key while pressing another to hear the glide.';
+  };
   document.getElementById('link').onchange = (e) => setLink(e.target.checked);
   setMode();
 }
@@ -129,6 +136,9 @@ function setMode() {
       + (mirror && mirror.clock ? '  ·  following its sequencer' : '  ·  CLK OUT off on the FM-1 (GLO, MIDI): PLAY not followed')
     : 'Linking to FM-1…';
   el.className = controller && link && link.linked ? 'mode on' : 'mode';
+  const demo = document.getElementById('try-portamento');
+  demo.disabled = controller || !link?.sim.has;
+  demo.title = controller ? 'Unlink FM-1 to try this patch in the simulator.' : '';
   document.getElementById('link').disabled = !midiOut;
   document.getElementById('link').checked = controller;
   document.getElementById('linkBox').className = midiOut ? 'link' : 'link off';
