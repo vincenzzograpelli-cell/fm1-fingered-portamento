@@ -7,7 +7,7 @@ class LiveSynth extends AudioWorkletProcessor {
     super();
     this.muted = false;
     this.port.onmessage = ({ data }) => this.receive(data);
-    createEngine({ wasmBinary: wasm }).then((engine) => {
+    createEngine({ wasmBinary: wasm, locateFile: (name) => name }).then((engine) => {
       this.engine = engine;
       this.pcm = engine._malloc(256 * 2 * 4);
       this.sysex = engine._malloc(1024);

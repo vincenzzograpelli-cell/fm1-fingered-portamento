@@ -11,13 +11,13 @@
 //    Linked, the sim also mirrors what the FM-1 plays (Kris 22 Nov: mirror.js): its tracks, its clock and START / STOP
 //    (CLK OUT on), its keys' notes and the notes played here, so the muted sim's scope, keys and SEQ pages show it.
 //  (Every page at once lives on the sound editor: editor.html; the banks on the library: ../library.html.)
-import { Link, GAP_MS } from './bank/link.js?v=20261204070557';   // ?v: build.sh's stamp
-import { Mirror } from './mirror.js?v=20261204070557';
+import { Link, GAP_MS } from './bank/link.js?v=20261204071614';   // ?v: build.sh's stamp
+import { Mirror } from './mirror.js?v=20261204071614';
 
-import { liveOutput } from './live-output.js?v=20261204070557';
-import { computerNotes } from './computer-keys.js?v=20261204070557';
+import { liveOutput } from './live-output.js?v=20261204071614';
+import { computerNotes } from './computer-keys.js?v=20261204071614';
 
-const output = liveOutput('./', '?v=20261204070557');
+const output = liveOutput('./', '?v=20261204071614');
 let M, pull, fbPtr, pullBuf;
 let apiKeys, apiBtn, apiEnc, apiMidi, apiSysex, sxBuf;   // the cwrapped engine entry points (mv_websim.h)
 let owed = 0, lastT = 0;                 // audio pacing: frames owed since the last pump tick, and its timestamp
@@ -40,7 +40,7 @@ const indOf = {}, knobAng = {};                    // enc id -> its indicator el
 async function boot() {
   // the Emscripten factory (build.sh: MODULARIZE, EXPORT_NAME=MVance); the .wasm fetched with the build stamp too,
   // so it always matches mvance.js
-  M = await MVance({ locateFile: (path) => path + '?v=20261204070557' });
+  M = await MVance({ locateFile: (path) => path + '?v=20261204071614' });
   pull    = M.cwrap('wsim_pull', 'number', ['number', 'number']);
   { const call = M.cwrap('wsim_keys', null, ['number']); apiKeys = (...args) => { call(...args); output.send('keys', ...args); }; }
   { const call = M.cwrap('wsim_btn',  null, ['number', 'number']); apiBtn = (...args) => { call(...args); output.send('btn', ...args); }; }
