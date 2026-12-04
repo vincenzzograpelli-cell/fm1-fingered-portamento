@@ -12,6 +12,7 @@
 //    (CLK OUT on), its keys' notes and the notes played here, so the muted sim's scope, keys and SEQ pages show it.
 //  (Every page at once lives on the sound editor: editor.html; the banks on the library: ../library.html.)
 import { Link, GAP_MS } from './bank/link.js?v=20261204071614';   // ?v: build.sh's stamp
+import { soundCopy } from './bank/bank-model.js';
 import { Mirror } from './mirror.js?v=20261204071614';
 
 import { liveOutput } from './live-output.js?v=20261204071614-startfix';
@@ -43,6 +44,7 @@ const PLAY_MODE_KNOBS = [
   { parameter: 70, label: 'Porta time', continuous: true },
 ];
 let portamentoTest = false;
+let soundBeforePortamentoTest;
 const ENC_PRESETS = 6;                             // platform.c, the FM-1 layout
 const indOf = {}, knobAng = {};                    // enc id -> its indicator element and cumulative angle (cosmetic)
 
@@ -83,11 +85,8 @@ async function boot() {
   requestAnimationFrame(draw);
   document.getElementById('start').onclick = startAudio;   // audio needs a user gesture
   document.getElementById('try-portamento').onclick = () => {
-    if (!portamentoTest) {
-      link.load(withFingeredPortamento(link.cur));
-      startAudio();
-    }
     setPortamentoTest(!portamentoTest);
+    if (portamentoTest) startAudio();
   };
   document.getElementById('link').onchange = (e) => setLink(e.target.checked);
   setMode();
@@ -136,7 +135,15 @@ function draw() {
 }
 
 function setPortamentoTest(active) {
+  if (active === portamentoTest) return;
   portamentoTest = active;
+  if (active) {
+    soundBeforePortamentoTest = soundCopy(link.cur);
+    link.load(withFingeredPortamento(soundBeforePortamentoTest));
+  } else {
+    link.load(soundBeforePortamentoTest);
+    soundBeforePortamentoTest = undefined;
+  }
   const button = document.getElementById('try-portamento');
   button.textContent = active ? 'End portamento test' : 'Try Fingered Portamento';
   document.getElementById('portamento-status').textContent = active
