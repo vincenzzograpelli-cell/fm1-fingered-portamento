@@ -14,7 +14,7 @@
 import { Link, GAP_MS } from './bank/link.js?v=20261204071614';   // ?v: build.sh's stamp
 import { Mirror } from './mirror.js?v=20261204071614';
 
-import { liveOutput } from './live-output.js?v=20261204071614';
+import { liveOutput } from './live-output.js?v=20261204071614-startfix';
 import { withFingeredPortamento, withPortamentoTime } from './portamento-patch.js?v=20261204071614-fp-knob';
 import { computerNotes } from './computer-keys.js?v=20261204071614';
 
