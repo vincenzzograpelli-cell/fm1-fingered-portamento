@@ -1,30 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Lead 01 from the M-vance factory bank by Kris (bk40-home).
-import { soundOf } from './bank/bank-model.js';
+import { soundCopy } from './bank/bank-model.js';
 
-const lead = [
-  76, 101, 97, 100, 32, 48, 49, 32, 32, 32, 32, 32, 32, 32, 32, 32,
-  0, 73, 0, 74, 0, 0, 0, 91, 0, 61, 70, 64, 0, 0, 5, 94,
-  27, 1, 0, 25, 19, 0, 0, 2, 0, 107, 20, 64, 64, 64, 65, 0,
-  60, 13, 2, 90, 64, 64, 0, 127, 23, 9, 0, 64, 112, 0, 69, 4,
-  107, 65, 64, 2, 2, 0, 64, 0, 0, 2, 0, 127, 0, 127, 0, 127,
-  0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127,
-  0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 28, 0, 127, 0, 127,
-  0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127,
-  0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127,
-  0, 127, 0, 127, 0, 127, 0, 127, 0, 0, 127, 1, 0, 127, 0, 127,
-  0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127,
-  0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 1, 21, 0, 127,
-  0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127,
-  0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127,
-  0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 0, 127, 1, 1, 1, 0,
-  0, 0, 0, 0, 0, 0, 0, 0,
-];
+export function withFingeredPortamento(current) {
+  const sound = soundCopy(current);
+  const settings = [1, 40, 1, 1]; // Portamento on, time 40, Mono on, Legato on
+  sound.up.set(settings, 69);
+  if (sound.pf[0] !== 0) sound.lo.set(settings, 69); // DUAL or SPLIT
+  return sound;
+}
 
-export function fingeredLead() {
-  const patch = Uint8Array.from(lead);
-  patch[62] = 0; // Modulation effect level
-  patch[66] = 0; // Delay level
-  patch.set([1, 40, 1, 1], 69); // Portamento on, time 40, Mono on, Legato on
-  return soundOf({ kind: 'U', name: 'Lead 01 FP', up: patch });
+export function withPortamentoTime(current, time) {
+  const sound = soundCopy(current);
+  sound.up[70] = time;
+  if (sound.pf[0] !== 0) sound.lo[70] = time; // DUAL or SPLIT
+  return sound;
 }

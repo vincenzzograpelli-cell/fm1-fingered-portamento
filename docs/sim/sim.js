@@ -15,7 +15,7 @@ import { Link, GAP_MS } from './bank/link.js?v=20261204071614';   // ?v: build.s
 import { Mirror } from './mirror.js?v=20261204071614';
 
 import { liveOutput } from './live-output.js?v=20261204071614';
-import { fingeredLead } from './portamento-patch.js?v=20261204071614-fp';
+import { withFingeredPortamento, withPortamentoTime } from './portamento-patch.js?v=20261204071614-fp-knob';
 import { computerNotes } from './computer-keys.js?v=20261204071614';
 
 const output = liveOutput('./', '?v=20261204071614');
@@ -35,6 +35,8 @@ let mirror = null;                       // linked: what the FM-1 plays, mirrore
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let webOct = 0, progSel = 0, noteMask = 0;
 const held = new Int16Array(27).fill(-1);          // the MIDI note each key is sounding on the device (-1 = up)
+const ENC_PORTAMENTO = 5;
+let portamentoTest = false;
 const ENC_PRESETS = 6;                             // platform.c, the FM-1 layout
 const indOf = {}, knobAng = {};                    // enc id -> its indicator element and cumulative angle (cosmetic)
 
@@ -75,10 +77,11 @@ async function boot() {
   requestAnimationFrame(draw);
   document.getElementById('start').onclick = startAudio;   // audio needs a user gesture
   document.getElementById('try-portamento').onclick = () => {
-    link.load(fingeredLead());
-    startAudio();
-    document.getElementById('portamento-status').textContent =
-      'Lead 01 FP loaded. Hold one key while pressing another to hear the glide.';
+    if (!portamentoTest) {
+      link.load(withFingeredPortamento(link.cur));
+      startAudio();
+    }
+    setPortamentoTest(!portamentoTest);
   };
   document.getElementById('link').onchange = (e) => setLink(e.target.checked);
   setMode();
@@ -126,6 +129,23 @@ function draw() {
   requestAnimationFrame(draw);
 }
 
+function setPortamentoTest(active) {
+  portamentoTest = active;
+  const button = document.getElementById('try-portamento');
+  button.textContent = active ? 'End portamento test' : 'Try Fingered Portamento';
+  document.getElementById('portamento-label').textContent = active ? 'Porta time' : 'Knob 4';
+  document.getElementById('portamento-status').textContent = active
+    ? 'Turn KNOB 4 to adjust glide time. Hold one key while pressing another to hear the glide.'
+    : '';
+  updatePortamentoTime();
+}
+
+function updatePortamentoTime() {
+  const value = document.getElementById('portamento-value');
+  value.hidden = !portamentoTest;
+  if (portamentoTest) value.textContent = link.cur.up[70];
+}
+
 // ---- mode / the FM-1 ----
 function setMode() {
   const el = document.getElementById('mode');
@@ -138,6 +158,7 @@ function setMode() {
   el.className = controller && link && link.linked ? 'mode on' : 'mode';
   const demo = document.getElementById('try-portamento');
   demo.disabled = controller || !link?.sim.has;
+  if (portamentoTest) updatePortamentoTime();
   demo.title = controller ? 'Unlink FM-1 to try this patch in the simulator.' : '';
   document.getElementById('link').disabled = !midiOut;
   document.getElementById('link').checked = controller;
@@ -158,6 +179,7 @@ function setLink(on) {
   if (on === controller) { setMode(); return; }
   for (let k = 0; k < 27; k++) noteSet(k, false);                  // no note left hanging: off where it plays now
   noteMask = 0; apiKeys(0);
+  if (on && portamentoTest) setPortamentoTest(false);
   controller = on;
   output.muted = on;
   if (on) { link.linkFm1((m) => midiOut.send(m)); mirror.start(); }
@@ -185,7 +207,11 @@ function noteSet(k, on) {
 // ---- an encoder detent: to the sim (linked: its edits go on to the FM-1); linked, PRESETS changes the FM-1's
 // program (a Program Change: the FM-1 then reports its new sound, and the sim follows) ----
 function turn(id, dir) {
-  if (controller && midiOut && id === ENC_PRESETS) {
+  if (id === ENC_PRESETS && portamentoTest) setPortamentoTest(false);
+  if (portamentoTest && id === ENC_PORTAMENTO) {
+    const time = Math.max(0, Math.min(127, link.cur.up[70] + dir));
+    link.load(withPortamentoTime(link.cur, time));
+  } else if (controller && midiOut && id === ENC_PRESETS) {
     progSel = (progSel + dir + 64) % 64;
     midiOut.send([0xC0, progSel]); setMode();
   } else {
